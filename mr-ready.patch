@@ -1,0 +1,360 @@
+diff --git a/core/app/views/preview/itempreviewview.cpp b/core/app/views/preview/itempreviewview.cpp
+index d930f66a..87070cfb 100644
+--- a/core/app/views/preview/itempreviewview.cpp
++++ b/core/app/views/preview/itempreviewview.cpp
+@@ -578,6 +578,27 @@ void ItemPreviewView::slotItemLoaded()
+     }
+ 
+     d->addFocusPointAction->setEnabled(add);
++
++    if (ApplicationSettings::instance()->getPreviewCenterOnFocusPoint())
++    {
++        d->focusPointGroup->setInfo(d->item->imageInfo());
++
++        QRectF focusRegion = d->focusPointGroup->focusRegion();
++
++        if (!focusRegion.isNull())
++        {
++            int zoom = ApplicationSettings::instance()->getPreviewCenterOnFocusPointZoom();
++            layout()->setZoomFactor(qMax(zoom, 1) / 100.0);
++
++            QPointF sceneCenter = d->item->mapToScene(focusRegion.center());
++            QPoint  viewportPos = viewport()->rect().center();
++            viewportPos        += QPoint(qRound(ApplicationSettings::instance()->getPreviewCenterOnFocusPointOffsetX() * viewport()->width()  / 100.0),
++                                         qRound(ApplicationSettings::instance()->getPreviewCenterOnFocusPointOffsetY() * viewport()->height() / 100.0));
++
++            scrollPointOnPoint(sceneCenter, viewportPos);
++        }
++    }
++
+     d->magnifierAction->setEnabled(true);
+ }
+ 
+diff --git a/core/libs/settings/applicationsettings.cpp b/core/libs/settings/applicationsettings.cpp
+index 531c50ad..4a614c0b 100644
+--- a/core/libs/settings/applicationsettings.cpp
++++ b/core/libs/settings/applicationsettings.cpp
+@@ -255,6 +255,10 @@ void ApplicationSettings::readSettings()
+     d->previewShowIcons                  = group.readEntry(d->configPreviewShowIconsEntry,             true);
+     d->previewAutoPlay                   = group.readEntry(d->configPreviewAutoPlayEntry,              true);
+     d->previewOverlay                    = group.readEntry(d->configPreviewOverlayEntry,               false);
++    d->previewCenterOnFocusPoint         = group.readEntry(d->configPreviewCenterOnFocusPointEntry,      false);
++    d->previewCenterOnFocusPointZoom     = group.readEntry(d->configPreviewCenterOnFocusPointZoomEntry,  100);
++    d->previewCenterOnFocusPointOffsetX  = group.readEntry(d->configPreviewCenterOnFocusPointOffsetXEntry, 0);
++    d->previewCenterOnFocusPointOffsetY  = group.readEntry(d->configPreviewCenterOnFocusPointOffsetYEntry, 0);
+     d->previewPanIconWidget              = group.readEntry(d->configPreviewPanIconWidgetEntry,         true);
+     d->showThumbbar                      = group.readEntry(d->configShowThumbbarEntry,                 true);
+ 
+@@ -492,6 +496,10 @@ void ApplicationSettings::saveSettings()
+     group.writeEntry(d->configPreviewShowIconsEntry,                    d->previewShowIcons);
+     group.writeEntry(d->configPreviewAutoPlayEntry,                     d->previewAutoPlay);
+     group.writeEntry(d->configPreviewOverlayEntry,                      d->previewOverlay);
++    group.writeEntry(d->configPreviewCenterOnFocusPointEntry,           d->previewCenterOnFocusPoint);
++    group.writeEntry(d->configPreviewCenterOnFocusPointZoomEntry,       d->previewCenterOnFocusPointZoom);
++    group.writeEntry(d->configPreviewCenterOnFocusPointOffsetXEntry,    d->previewCenterOnFocusPointOffsetX);
++    group.writeEntry(d->configPreviewCenterOnFocusPointOffsetYEntry,    d->previewCenterOnFocusPointOffsetY);
+     group.writeEntry(d->configPreviewPanIconWidgetEntry,                d->previewPanIconWidget);
+     group.writeEntry(d->configShowThumbbarEntry,                        d->showThumbbar);
+     group.writeEntry(d->configShowFolderTreeViewItemsCountEntry,        d->showFolderTreeViewItemsCount);
+diff --git a/core/libs/settings/applicationsettings.h b/core/libs/settings/applicationsettings.h
+index a4fb651a..4cd4b1bf 100644
+--- a/core/libs/settings/applicationsettings.h
++++ b/core/libs/settings/applicationsettings.h
+@@ -286,6 +286,30 @@ public:
+     void setPreviewOverlay(bool val);
+     bool getPreviewOverlay() const;
+ 
++    /**
++     * Sets whether the preview canvas is centered on the in-focus AF point when an image is opened.
++     */
++    void setPreviewCenterOnFocusPoint(bool val);
++    bool getPreviewCenterOnFocusPoint() const;
++
++    /**
++     * Sets the zoom factor in percent applied to the preview when centering on the focus point.
++     */
++    void setPreviewCenterOnFocusPointZoom(int val);
++    int getPreviewCenterOnFocusPointZoom() const;
++
++    /**
++     * Sets the horizontal offset of the focus point from the viewport center, in percent of the viewport width.
++     */
++    void setPreviewCenterOnFocusPointOffsetX(int val);
++    int getPreviewCenterOnFocusPointOffsetX() const;
++
++    /**
++     * Sets the vertical offset of the focus point from the viewport center, in percent of the viewport height.
++     */
++    void setPreviewCenterOnFocusPointOffsetY(int val);
++    int getPreviewCenterOnFocusPointOffsetY() const;
++
+     /**
+      * Sets the visibility of the pan icon widget over the image preview,
+      * which helps to locate the visible canvas area when zoomed in.
+diff --git a/core/libs/settings/applicationsettings_p.h b/core/libs/settings/applicationsettings_p.h
+index a0cf0bb0..a487d262 100644
+--- a/core/libs/settings/applicationsettings_p.h
++++ b/core/libs/settings/applicationsettings_p.h
+@@ -169,6 +169,10 @@ public:
+     const QString configPreviewShowIconsEntry                       = QLatin1String("Preview Show Icons");
+     const QString configPreviewAutoPlayEntry                        = QLatin1String("Preview Auto Play");
+     const QString configPreviewOverlayEntry                         = QLatin1String("Preview Overlay");
++    const QString configPreviewCenterOnFocusPointEntry              = QLatin1String("Preview Center On Focus Point");
++    const QString configPreviewCenterOnFocusPointZoomEntry          = QLatin1String("Preview Center On Focus Point Zoom");
++    const QString configPreviewCenterOnFocusPointOffsetXEntry       = QLatin1String("Preview Center On Focus Point Offset X");
++    const QString configPreviewCenterOnFocusPointOffsetYEntry       = QLatin1String("Preview Center On Focus Point Offset Y");
+     const QString configPreviewPanIconWidgetEntry                   = QLatin1String("Preview Pan Icon Widget");
+     const QString configShowThumbbarEntry                           = QLatin1String("Show Thumbbar");
+     const QString configShowFolderTreeViewItemsCountEntry           = QLatin1String("Show Folder Tree View Items Count");
+@@ -297,6 +301,10 @@ public:
+     bool                                         previewShowIcons                                   = true;
+     bool                                         previewAutoPlay                                    = true;
+     bool                                         previewOverlay                                     = false;
++    bool                                         previewCenterOnFocusPoint                          = false;
++    int                                          previewCenterOnFocusPointZoom                      = 100;
++    int                                          previewCenterOnFocusPointOffsetX                   = 0;
++    int                                          previewCenterOnFocusPointOffsetY                   = 0;
+     bool                                         previewPanIconWidget                               = true;
+     bool                                         showThumbbar                                       = true;
+ 
+diff --git a/core/libs/settings/applicationsettings_views.cpp b/core/libs/settings/applicationsettings_views.cpp
+index 2c44fbfa..dca6e567 100644
+--- a/core/libs/settings/applicationsettings_views.cpp
++++ b/core/libs/settings/applicationsettings_views.cpp
+@@ -351,6 +351,46 @@ bool ApplicationSettings::getPreviewOverlay() const
+     return d->previewOverlay;
+ }
+ 
++void ApplicationSettings::setPreviewCenterOnFocusPoint(bool val)
++{
++    d->previewCenterOnFocusPoint = val;
++}
++
++bool ApplicationSettings::getPreviewCenterOnFocusPoint() const
++{
++    return d->previewCenterOnFocusPoint;
++}
++
++void ApplicationSettings::setPreviewCenterOnFocusPointZoom(int val)
++{
++    d->previewCenterOnFocusPointZoom = val;
++}
++
++int ApplicationSettings::getPreviewCenterOnFocusPointZoom() const
++{
++    return d->previewCenterOnFocusPointZoom;
++}
++
++void ApplicationSettings::setPreviewCenterOnFocusPointOffsetX(int val)
++{
++    d->previewCenterOnFocusPointOffsetX = val;
++}
++
++int ApplicationSettings::getPreviewCenterOnFocusPointOffsetX() const
++{
++    return d->previewCenterOnFocusPointOffsetX;
++}
++
++void ApplicationSettings::setPreviewCenterOnFocusPointOffsetY(int val)
++{
++    d->previewCenterOnFocusPointOffsetY = val;
++}
++
++int ApplicationSettings::getPreviewCenterOnFocusPointOffsetY() const
++{
++    return d->previewCenterOnFocusPointOffsetY;
++}
++
+ void ApplicationSettings::setShowPanIconWidget(bool val)
+ {
+     d->previewPanIconWidget = val;
+diff --git a/core/utilities/focuspointmanagement/focuspointgroup.cpp b/core/utilities/focuspointmanagement/focuspointgroup.cpp
+index 15e5640c..d730a991 100644
+--- a/core/utilities/focuspointmanagement/focuspointgroup.cpp
++++ b/core/utilities/focuspointmanagement/focuspointgroup.cpp
+@@ -95,6 +95,35 @@ QList<RegionFrameItem*> FocusPointGroup::items() const
+     return items;
+ }
+ 
++QRectF FocusPointGroup::focusRegion() const
++{
++    if (d->state != PointsLoaded)
++    {
++        const_cast<FocusPointGroup*>(this)->load();
++    }
++
++    QRectF region;
++
++    for (FocusPointItem* const item : std::as_const(d->items))
++    {
++        if ((item->point().getType() & FocusPoint::InFocus) != 0)
++        {
++            region |= item->rect();
++        }
++    }
++
++    // Fall back to all focus points if no point is flagged as in-focus.
++    if (region.isNull())
++    {
++        for (FocusPointItem* const item : std::as_const(d->items))
++        {
++            region |= item->rect();
++        }
++    }
++
++    return region;
++}
++
+ void FocusPointGroup::setVisible(bool visible)
+ {
+     d->visibilityController->setShallBeShown(visible);
+diff --git a/core/utilities/focuspointmanagement/focuspointgroup.h b/core/utilities/focuspointmanagement/focuspointgroup.h
+index 83878243..c0b46a67 100644
+--- a/core/utilities/focuspointmanagement/focuspointgroup.h
++++ b/core/utilities/focuspointmanagement/focuspointgroup.h
+@@ -66,6 +66,14 @@ public:
+ 
+     QList<RegionFrameItem*> items()                                      const;
+ 
++    /**
++     * Returns the bounding rectangle, in image pixel coordinates, covering the focus
++     * points of the current image that are marked as in-focus. The points are loaded
++     * on demand, even if the focus point overlay is hidden. An empty QRectF is
++     * returned when the current image has no usable focus point metadata.
++     */
++    QRectF focusRegion()                                            const;
++
+     void leaveEvent(QEvent*);
+ 
+ public:
+diff --git a/core/utilities/setup/album/setupalbumview_p.h b/core/utilities/setup/album/setupalbumview_p.h
+index 5cb07a77..518faa15 100644
+--- a/core/utilities/setup/album/setupalbumview_p.h
++++ b/core/utilities/setup/album/setupalbumview_p.h
+@@ -28,6 +28,7 @@
+ #include <QVBoxLayout>
+ #include <QStyle>
+ #include <QComboBox>
++#include <QSpinBox>
+ #include <QApplication>
+ #include <QMessageBox>
+ 
+@@ -95,6 +96,10 @@ public:
+     QCheckBox*          previewShowIcons                = nullptr;
+     QCheckBox*          previewAutoPlay                 = nullptr;
+     QCheckBox*          previewOverlay                  = nullptr;
++    QCheckBox*          previewCenterOnFocusPoint       = nullptr;
++    QSpinBox*           previewCenterOnFocusPointZoom   = nullptr;
++    QSpinBox*           previewCenterOnFocusPointOffsetX = nullptr;
++    QSpinBox*           previewCenterOnFocusPointOffsetY = nullptr;
+     QCheckBox*          previewPanIcon                  = nullptr;
+     QCheckBox*          showFolderTreeViewItemsCount    = nullptr;
+     QCheckBox*          largeThumbsBox                  = nullptr;
+diff --git a/core/utilities/setup/album/setupalbumview_preview.cpp b/core/utilities/setup/album/setupalbumview_preview.cpp
+index 45a29e82..2849237d 100644
+--- a/core/utilities/setup/album/setupalbumview_preview.cpp
++++ b/core/utilities/setup/album/setupalbumview_preview.cpp
+@@ -94,6 +94,38 @@ void SetupAlbumView::setupPreView()
+     d->previewPanIcon->setWhatsThis(i18n("Check this if you want to show the pan icon widget over the preview "
+                                          "to locate the visible canvas area while zooming or panning the image."));
+ 
++    d->previewCenterOnFocusPoint  = new QCheckBox(i18n("Center preview on focus point when opening"), pwpanel);
++    d->previewCenterOnFocusPoint->setWhatsThis(i18n("Check this if you want the preview and light table views to "
++                                                    "zoom and center on the camera focus point of the image each "
++                                                    "time it is opened."));
++
++    QLabel* const zoomLabel       = new QLabel(i18n("Focus point zoom (%):"), pwpanel);
++    d->previewCenterOnFocusPointZoom = new QSpinBox(pwpanel);
++    d->previewCenterOnFocusPointZoom->setRange(50, 800);
++    d->previewCenterOnFocusPointZoom->setSingleStep(10);
++    d->previewCenterOnFocusPointZoom->setSuffix(QLatin1String("%"));
++    d->previewCenterOnFocusPointZoom->setWhatsThis(i18n("Sets the zoom factor applied to the preview when centering "
++                                                        "on the focus point. 100% means the image is displayed at "
++                                                        "its natural pixel size."));
++
++    QLabel* const offsetXLabel    = new QLabel(i18n("Focus point horizontal offset (%):"), pwpanel);
++    d->previewCenterOnFocusPointOffsetX = new QSpinBox(pwpanel);
++    d->previewCenterOnFocusPointOffsetX->setRange(-100, 100);
++    d->previewCenterOnFocusPointOffsetX->setSingleStep(5);
++    d->previewCenterOnFocusPointOffsetX->setSuffix(QLatin1String("%"));
++    d->previewCenterOnFocusPointOffsetX->setWhatsThis(i18n("Shifts the focus point from the horizontal center of the "
++                                                           "viewport, in percent of the viewport width. Positive values "
++                                                           "place the focus point to the right of center."));
++
++    QLabel* const offsetYLabel    = new QLabel(i18n("Focus point vertical offset (%):"), pwpanel);
++    d->previewCenterOnFocusPointOffsetY = new QSpinBox(pwpanel);
++    d->previewCenterOnFocusPointOffsetY->setRange(-100, 100);
++    d->previewCenterOnFocusPointOffsetY->setSingleStep(5);
++    d->previewCenterOnFocusPointOffsetY->setSuffix(QLatin1String("%"));
++    d->previewCenterOnFocusPointOffsetY->setWhatsThis(i18n("Shifts the focus point from the vertical center of the "
++                                                           "viewport, in percent of the viewport height. Positive values "
++                                                           "place the focus point below center."));
++
+     d->osdWidget                  = new PreviewOsdWidget(&d->osdSettings, pwpanel);
+ 
+     grid3->setContentsMargins(d->spacing, d->spacing, d->spacing, d->spacing);
+@@ -109,9 +141,16 @@ void SetupAlbumView::setupPreView()
+     grid3->addWidget(d->previewShowIcons,         7, 0, 1, 2);
+     grid3->addWidget(d->previewAutoPlay,          8, 0, 1, 2);
+     grid3->addWidget(d->previewOverlay,           9, 0, 1, 2);
+-    grid3->addWidget(d->previewPanIcon,          10, 0, 1, 2);
+-    grid3->addWidget(d->osdWidget,               11, 0, 1, 2);
+-    grid3->setRowStretch(12, 10);
++    grid3->addWidget(d->previewCenterOnFocusPoint, 10, 0, 1, 2);
++    grid3->addWidget(zoomLabel,                  11, 0, 1, 1);
++    grid3->addWidget(d->previewCenterOnFocusPointZoom, 11, 1, 1, 1);
++    grid3->addWidget(offsetXLabel,               12, 0, 1, 1);
++    grid3->addWidget(d->previewCenterOnFocusPointOffsetX, 12, 1, 1, 1);
++    grid3->addWidget(offsetYLabel,               13, 0, 1, 1);
++    grid3->addWidget(d->previewCenterOnFocusPointOffsetY, 13, 1, 1, 1);
++    grid3->addWidget(d->previewPanIcon,          14, 0, 1, 2);
++    grid3->addWidget(d->osdWidget,               15, 0, 1, 2);
++    grid3->setRowStretch(16, 10);
+ 
+     d->previewFastPreview->setChecked(true);
+     d->previewRawMode->setCurrentIndex(0);
+@@ -126,6 +165,15 @@ void SetupAlbumView::setupPreView()
+ 
+     connect(d->previewOverlay, SIGNAL(toggled(bool)),
+             d->osdWidget, SLOT(setEnabled(bool)));
++
++    connect(d->previewCenterOnFocusPoint, SIGNAL(toggled(bool)),
++            d->previewCenterOnFocusPointZoom, SLOT(setEnabled(bool)));
++
++    connect(d->previewCenterOnFocusPoint, SIGNAL(toggled(bool)),
++            d->previewCenterOnFocusPointOffsetX, SLOT(setEnabled(bool)));
++
++    connect(d->previewCenterOnFocusPoint, SIGNAL(toggled(bool)),
++            d->previewCenterOnFocusPointOffsetY, SLOT(setEnabled(bool)));
+ }
+ 
+ } // namespace Digikam
+diff --git a/core/utilities/setup/album/setupalbumview_settings.cpp b/core/utilities/setup/album/setupalbumview_settings.cpp
+index cfba495a..14b82a72 100644
+--- a/core/utilities/setup/album/setupalbumview_settings.cpp
++++ b/core/utilities/setup/album/setupalbumview_settings.cpp
+@@ -59,6 +59,10 @@ void SetupAlbumView::applySettings()
+ 
+     settings->setPreviewAutoPlay(d->previewAutoPlay->isChecked());
+     settings->setPreviewOverlay(d->previewOverlay->isChecked());
++    settings->setPreviewCenterOnFocusPoint(d->previewCenterOnFocusPoint->isChecked());
++    settings->setPreviewCenterOnFocusPointZoom(d->previewCenterOnFocusPointZoom->value());
++    settings->setPreviewCenterOnFocusPointOffsetX(d->previewCenterOnFocusPointOffsetX->value());
++    settings->setPreviewCenterOnFocusPointOffsetY(d->previewCenterOnFocusPointOffsetY->value());
+     settings->setShowPanIconWidget(d->previewPanIcon->isChecked());
+     settings->setPreviewShowIcons(d->previewShowIcons->isChecked());
+     settings->setPreviewSmoothScaled(d->previewSmoothScaled->isChecked());
+@@ -136,6 +140,13 @@ void SetupAlbumView::readSettings()
+ 
+     d->previewAutoPlay->setChecked(settings->getPreviewAutoPlay());
+     d->previewOverlay->setChecked(settings->getPreviewOverlay());
++    d->previewCenterOnFocusPoint->setChecked(settings->getPreviewCenterOnFocusPoint());
++    d->previewCenterOnFocusPointZoom->setValue(settings->getPreviewCenterOnFocusPointZoom());
++    d->previewCenterOnFocusPointOffsetX->setValue(settings->getPreviewCenterOnFocusPointOffsetX());
++    d->previewCenterOnFocusPointOffsetY->setValue(settings->getPreviewCenterOnFocusPointOffsetY());
++    d->previewCenterOnFocusPointZoom->setEnabled(settings->getPreviewCenterOnFocusPoint());
++    d->previewCenterOnFocusPointOffsetX->setEnabled(settings->getPreviewCenterOnFocusPoint());
++    d->previewCenterOnFocusPointOffsetY->setEnabled(settings->getPreviewCenterOnFocusPoint());
+     d->previewPanIcon->setChecked(settings->getShowPanIconWidget());
+     d->previewShowIcons->setChecked(settings->getPreviewShowIcons());
+     d->previewSmoothScaled->setChecked(settings->getPreviewSmoothScaled());
