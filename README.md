@@ -1,3 +1,14 @@
+# ⭐ Personal fork: focus-point preview centering
+
+This is a personal fork of digiKam **9.2.0** (official release tarball) with one
+extra feature: **center preview & light-table views on the camera focus point
+when opening an image** — Setup → Views → Preview → "Center preview on focus
+point when opening" (zoom %, horizontal/vertical offset % configurable).
+
+Full details in [README-fork.md](README-fork.md).
+
+---
+
 # <img src="core/data/pics/digikam/logo-digikam.webp" width="48"/> DigiKam - Professional Photo Management with the Power of Open Source
 
 | CI Job        | Status                                                                                                                                                                                                  |
