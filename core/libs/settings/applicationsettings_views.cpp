@@ -333,6 +333,46 @@ bool ApplicationSettings::getPreviewOverlay() const
     return d->previewOverlay;
 }
 
+void ApplicationSettings::setPreviewCenterOnFocusPoint(bool val)
+{
+    d->previewCenterOnFocusPoint = val;
+}
+
+bool ApplicationSettings::getPreviewCenterOnFocusPoint() const
+{
+    return d->previewCenterOnFocusPoint;
+}
+
+void ApplicationSettings::setPreviewCenterOnFocusPointZoom(int val)
+{
+    d->previewCenterOnFocusPointZoom = val;
+}
+
+int ApplicationSettings::getPreviewCenterOnFocusPointZoom() const
+{
+    return d->previewCenterOnFocusPointZoom;
+}
+
+void ApplicationSettings::setPreviewCenterOnFocusPointOffsetX(int val)
+{
+    d->previewCenterOnFocusPointOffsetX = val;
+}
+
+int ApplicationSettings::getPreviewCenterOnFocusPointOffsetX() const
+{
+    return d->previewCenterOnFocusPointOffsetX;
+}
+
+void ApplicationSettings::setPreviewCenterOnFocusPointOffsetY(int val)
+{
+    d->previewCenterOnFocusPointOffsetY = val;
+}
+
+int ApplicationSettings::getPreviewCenterOnFocusPointOffsetY() const
+{
+    return d->previewCenterOnFocusPointOffsetY;
+}
+
 void ApplicationSettings::setShowPanIconWidget(bool val)
 {
     d->previewPanIconWidget = val;

@@ -166,6 +166,10 @@ public:
     const QString configPreviewShowIconsEntry                       = QLatin1String("Preview Show Icons");
     const QString configPreviewAutoPlayEntry                        = QLatin1String("Preview Auto Play");
     const QString configPreviewOverlayEntry                         = QLatin1String("Preview Overlay");
+    const QString configPreviewCenterOnFocusPointEntry              = QLatin1String("Preview Center On Focus Point");
+    const QString configPreviewCenterOnFocusPointZoomEntry          = QLatin1String("Preview Center On Focus Point Zoom");
+    const QString configPreviewCenterOnFocusPointOffsetXEntry       = QLatin1String("Preview Center On Focus Point Offset X");
+    const QString configPreviewCenterOnFocusPointOffsetYEntry       = QLatin1String("Preview Center On Focus Point Offset Y");
     const QString configPreviewPanIconWidgetEntry                   = QLatin1String("Preview Pan Icon Widget");
     const QString configShowThumbbarEntry                           = QLatin1String("Show Thumbbar");
     const QString configShowFolderTreeViewItemsCountEntry           = QLatin1String("Show Folder Tree View Items Count");
@@ -292,6 +296,10 @@ public:
     bool                                         previewShowIcons                                   = true;
     bool                                         previewAutoPlay                                    = true;
     bool                                         previewOverlay                                     = false;
+    bool                                         previewCenterOnFocusPoint                          = false;
+    int                                          previewCenterOnFocusPointZoom                      = 100;
+    int                                          previewCenterOnFocusPointOffsetX                   = 0;
+    int                                          previewCenterOnFocusPointOffsetY                   = 0;
     bool                                         previewPanIconWidget                               = true;
     bool                                         showThumbbar                                       = true;
 

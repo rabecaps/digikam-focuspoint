@@ -281,6 +281,30 @@ public:
     bool getPreviewOverlay() const;
 
     /**
+     * Sets whether the preview canvas is centered on the in-focus AF point when an image is opened.
+     */
+    void setPreviewCenterOnFocusPoint(bool val);
+    bool getPreviewCenterOnFocusPoint() const;
+
+    /**
+     * Sets the zoom factor in percent applied to the preview when centering on the focus point.
+     */
+    void setPreviewCenterOnFocusPointZoom(int val);
+    int getPreviewCenterOnFocusPointZoom() const;
+
+    /**
+     * Sets the horizontal offset of the focus point from the viewport center, in percent of the viewport width.
+     */
+    void setPreviewCenterOnFocusPointOffsetX(int val);
+    int getPreviewCenterOnFocusPointOffsetX() const;
+
+    /**
+     * Sets the vertical offset of the focus point from the viewport center, in percent of the viewport height.
+     */
+    void setPreviewCenterOnFocusPointOffsetY(int val);
+    int getPreviewCenterOnFocusPointOffsetY() const;
+
+    /**
      * Sets the visibility of the pan icon widget over the image preview,
      * which helps to locate the visible canvas area when zoomed in.
      */

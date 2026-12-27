@@ -576,6 +576,27 @@ void ItemPreviewView::slotItemLoaded()
     }
 
     d->addFocusPointAction->setEnabled(add);
+
+    if (ApplicationSettings::instance()->getPreviewCenterOnFocusPoint())
+    {
+        d->focusPointGroup->setInfo(d->item->imageInfo());
+
+        QRectF focusRegion = d->focusPointGroup->focusRegion();
+
+        if (!focusRegion.isNull())
+        {
+            int zoom = ApplicationSettings::instance()->getPreviewCenterOnFocusPointZoom();
+            layout()->setZoomFactor(qMax(zoom, 1) / 100.0);
+
+            QPointF sceneCenter = d->item->mapToScene(focusRegion.center());
+            QPoint  viewportPos = viewport()->rect().center();
+            viewportPos        += QPoint(qRound(ApplicationSettings::instance()->getPreviewCenterOnFocusPointOffsetX() * viewport()->width()  / 100.0),
+                                         qRound(ApplicationSettings::instance()->getPreviewCenterOnFocusPointOffsetY() * viewport()->height() / 100.0));
+
+            scrollPointOnPoint(sceneCenter, viewportPos);
+        }
+    }
+
     d->magnifierAction->setEnabled(true);
 }
 

@@ -66,6 +66,14 @@ public:
 
     QList<RegionFrameItem*> items()                                      const;
 
+    /**
+     * Returns the bounding rectangle, in image pixel coordinates, covering the focus
+     * points of the current image that are marked as in-focus. The points are loaded
+     * on demand, even if the focus point overlay is hidden. An empty QRectF is
+     * returned when the current image has no usable focus point metadata.
+     */
+    QRectF focusRegion()                                            const;
+
     void leaveEvent(QEvent*);
 
 public:

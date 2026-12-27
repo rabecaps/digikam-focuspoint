@@ -204,6 +204,10 @@ void ApplicationSettings::readSettings()
     d->previewShowIcons                  = group.readEntry(d->configPreviewShowIconsEntry,             true);
     d->previewAutoPlay                   = group.readEntry(d->configPreviewAutoPlayEntry,              true);
     d->previewOverlay                    = group.readEntry(d->configPreviewOverlayEntry,               false);
+    d->previewCenterOnFocusPoint         = group.readEntry(d->configPreviewCenterOnFocusPointEntry,      false);
+    d->previewCenterOnFocusPointZoom     = group.readEntry(d->configPreviewCenterOnFocusPointZoomEntry,  100);
+    d->previewCenterOnFocusPointOffsetX  = group.readEntry(d->configPreviewCenterOnFocusPointOffsetXEntry, 0);
+    d->previewCenterOnFocusPointOffsetY  = group.readEntry(d->configPreviewCenterOnFocusPointOffsetYEntry, 0);
     d->previewPanIconWidget              = group.readEntry(d->configPreviewPanIconWidgetEntry,         true);
     d->showThumbbar                      = group.readEntry(d->configShowThumbbarEntry,                 true);
 
@@ -430,6 +434,10 @@ void ApplicationSettings::saveSettings()
     group.writeEntry(d->configPreviewShowIconsEntry,                    d->previewShowIcons);
     group.writeEntry(d->configPreviewAutoPlayEntry,                     d->previewAutoPlay);
     group.writeEntry(d->configPreviewOverlayEntry,                      d->previewOverlay);
+    group.writeEntry(d->configPreviewCenterOnFocusPointEntry,           d->previewCenterOnFocusPoint);
+    group.writeEntry(d->configPreviewCenterOnFocusPointZoomEntry,       d->previewCenterOnFocusPointZoom);
+    group.writeEntry(d->configPreviewCenterOnFocusPointOffsetXEntry,    d->previewCenterOnFocusPointOffsetX);
+    group.writeEntry(d->configPreviewCenterOnFocusPointOffsetYEntry,    d->previewCenterOnFocusPointOffsetY);
     group.writeEntry(d->configPreviewPanIconWidgetEntry,                d->previewPanIconWidget);
     group.writeEntry(d->configShowThumbbarEntry,                        d->showThumbbar);
     group.writeEntry(d->configShowFolderTreeViewItemsCountEntry,        d->showFolderTreeViewItemsCount);

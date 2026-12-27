@@ -28,6 +28,7 @@
 #include <QVBoxLayout>
 #include <QStyle>
 #include <QComboBox>
+#include <QSpinBox>
 #include <QApplication>
 #include <QMessageBox>
 
@@ -95,6 +96,10 @@ public:
     QCheckBox*          previewShowIcons                = nullptr;
     QCheckBox*          previewAutoPlay                 = nullptr;
     QCheckBox*          previewOverlay                  = nullptr;
+    QCheckBox*          previewCenterOnFocusPoint       = nullptr;
+    QSpinBox*           previewCenterOnFocusPointZoom   = nullptr;
+    QSpinBox*           previewCenterOnFocusPointOffsetX = nullptr;
+    QSpinBox*           previewCenterOnFocusPointOffsetY = nullptr;
     QCheckBox*          previewPanIcon                  = nullptr;
     QCheckBox*          showFolderTreeViewItemsCount    = nullptr;
     QCheckBox*          largeThumbsBox                  = nullptr;

@@ -57,6 +57,10 @@ void SetupAlbumView::applySettings()
 
     settings->setPreviewAutoPlay(d->previewAutoPlay->isChecked());
     settings->setPreviewOverlay(d->previewOverlay->isChecked());
+    settings->setPreviewCenterOnFocusPoint(d->previewCenterOnFocusPoint->isChecked());
+    settings->setPreviewCenterOnFocusPointZoom(d->previewCenterOnFocusPointZoom->value());
+    settings->setPreviewCenterOnFocusPointOffsetX(d->previewCenterOnFocusPointOffsetX->value());
+    settings->setPreviewCenterOnFocusPointOffsetY(d->previewCenterOnFocusPointOffsetY->value());
     settings->setShowPanIconWidget(d->previewPanIcon->isChecked());
     settings->setPreviewShowIcons(d->previewShowIcons->isChecked());
     settings->setPreviewSmoothScaled(d->previewSmoothScaled->isChecked());
@@ -132,6 +136,13 @@ void SetupAlbumView::readSettings()
 
     d->previewAutoPlay->setChecked(settings->getPreviewAutoPlay());
     d->previewOverlay->setChecked(settings->getPreviewOverlay());
+    d->previewCenterOnFocusPoint->setChecked(settings->getPreviewCenterOnFocusPoint());
+    d->previewCenterOnFocusPointZoom->setValue(settings->getPreviewCenterOnFocusPointZoom());
+    d->previewCenterOnFocusPointOffsetX->setValue(settings->getPreviewCenterOnFocusPointOffsetX());
+    d->previewCenterOnFocusPointOffsetY->setValue(settings->getPreviewCenterOnFocusPointOffsetY());
+    d->previewCenterOnFocusPointZoom->setEnabled(settings->getPreviewCenterOnFocusPoint());
+    d->previewCenterOnFocusPointOffsetX->setEnabled(settings->getPreviewCenterOnFocusPoint());
+    d->previewCenterOnFocusPointOffsetY->setEnabled(settings->getPreviewCenterOnFocusPoint());
     d->previewPanIcon->setChecked(settings->getShowPanIconWidget());
     d->previewShowIcons->setChecked(settings->getPreviewShowIcons());
     d->previewSmoothScaled->setChecked(settings->getPreviewSmoothScaled());

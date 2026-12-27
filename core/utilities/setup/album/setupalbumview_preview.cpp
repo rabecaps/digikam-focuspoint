@@ -94,6 +94,38 @@ void SetupAlbumView::setupPreView()
     d->previewPanIcon->setWhatsThis(i18n("Check this if you want to show the pan icon widget over the preview "
                                          "to locate the visible canvas area while zooming or panning the image."));
 
+    d->previewCenterOnFocusPoint  = new QCheckBox(i18n("Center preview on focus point when opening"), pwpanel);
+    d->previewCenterOnFocusPoint->setWhatsThis(i18n("Check this if you want the preview and light table views to "
+                                                    "zoom and center on the camera focus point of the image each "
+                                                    "time it is opened."));
+
+    QLabel* const zoomLabel       = new QLabel(i18n("Focus point zoom (%):"), pwpanel);
+    d->previewCenterOnFocusPointZoom = new QSpinBox(pwpanel);
+    d->previewCenterOnFocusPointZoom->setRange(50, 800);
+    d->previewCenterOnFocusPointZoom->setSingleStep(10);
+    d->previewCenterOnFocusPointZoom->setSuffix(QLatin1String("%"));
+    d->previewCenterOnFocusPointZoom->setWhatsThis(i18n("Sets the zoom factor applied to the preview when centering "
+                                                        "on the focus point. 100% means the image is displayed at "
+                                                        "its natural pixel size."));
+
+    QLabel* const offsetXLabel    = new QLabel(i18n("Focus point horizontal offset (%):"), pwpanel);
+    d->previewCenterOnFocusPointOffsetX = new QSpinBox(pwpanel);
+    d->previewCenterOnFocusPointOffsetX->setRange(-100, 100);
+    d->previewCenterOnFocusPointOffsetX->setSingleStep(5);
+    d->previewCenterOnFocusPointOffsetX->setSuffix(QLatin1String("%"));
+    d->previewCenterOnFocusPointOffsetX->setWhatsThis(i18n("Shifts the focus point from the horizontal center of the "
+                                                           "viewport, in percent of the viewport width. Positive values "
+                                                           "place the focus point to the right of center."));
+
+    QLabel* const offsetYLabel    = new QLabel(i18n("Focus point vertical offset (%):"), pwpanel);
+    d->previewCenterOnFocusPointOffsetY = new QSpinBox(pwpanel);
+    d->previewCenterOnFocusPointOffsetY->setRange(-100, 100);
+    d->previewCenterOnFocusPointOffsetY->setSingleStep(5);
+    d->previewCenterOnFocusPointOffsetY->setSuffix(QLatin1String("%"));
+    d->previewCenterOnFocusPointOffsetY->setWhatsThis(i18n("Shifts the focus point from the vertical center of the "
+                                                           "viewport, in percent of the viewport height. Positive values "
+                                                           "place the focus point below center."));
+
     d->osdWidget                  = new PreviewOsdWidget(&d->osdSettings, pwpanel);
 
     grid3->setContentsMargins(d->spacing, d->spacing, d->spacing, d->spacing);
@@ -109,9 +141,16 @@ void SetupAlbumView::setupPreView()
     grid3->addWidget(d->previewShowIcons,         7, 0, 1, 2);
     grid3->addWidget(d->previewAutoPlay,          8, 0, 1, 2);
     grid3->addWidget(d->previewOverlay,           9, 0, 1, 2);
-    grid3->addWidget(d->previewPanIcon,          10, 0, 1, 2);
-    grid3->addWidget(d->osdWidget,               11, 0, 1, 2);
-    grid3->setRowStretch(12, 10);
+    grid3->addWidget(d->previewCenterOnFocusPoint, 10, 0, 1, 2);
+    grid3->addWidget(zoomLabel,                  11, 0, 1, 1);
+    grid3->addWidget(d->previewCenterOnFocusPointZoom, 11, 1, 1, 1);
+    grid3->addWidget(offsetXLabel,               12, 0, 1, 1);
+    grid3->addWidget(d->previewCenterOnFocusPointOffsetX, 12, 1, 1, 1);
+    grid3->addWidget(offsetYLabel,               13, 0, 1, 1);
+    grid3->addWidget(d->previewCenterOnFocusPointOffsetY, 13, 1, 1, 1);
+    grid3->addWidget(d->previewPanIcon,          14, 0, 1, 2);
+    grid3->addWidget(d->osdWidget,               15, 0, 1, 2);
+    grid3->setRowStretch(16, 10);
 
     d->previewFastPreview->setChecked(true);
     d->previewRawMode->setCurrentIndex(0);
@@ -126,6 +165,15 @@ void SetupAlbumView::setupPreView()
 
     connect(d->previewOverlay, SIGNAL(toggled(bool)),
             d->osdWidget, SLOT(setEnabled(bool)));
+
+    connect(d->previewCenterOnFocusPoint, SIGNAL(toggled(bool)),
+            d->previewCenterOnFocusPointZoom, SLOT(setEnabled(bool)));
+
+    connect(d->previewCenterOnFocusPoint, SIGNAL(toggled(bool)),
+            d->previewCenterOnFocusPointOffsetX, SLOT(setEnabled(bool)));
+
+    connect(d->previewCenterOnFocusPoint, SIGNAL(toggled(bool)),
+            d->previewCenterOnFocusPointOffsetY, SLOT(setEnabled(bool)));
 }
 
 } // namespace Digikam

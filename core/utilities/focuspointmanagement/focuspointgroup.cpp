@@ -95,6 +95,35 @@ QList<RegionFrameItem*> FocusPointGroup::items() const
     return items;
 }
 
+QRectF FocusPointGroup::focusRegion() const
+{
+    if (d->state != PointsLoaded)
+    {
+        const_cast<FocusPointGroup*>(this)->load();
+    }
+
+    QRectF region;
+
+    for (FocusPointItem* const item : std::as_const(d->items))
+    {
+        if ((item->point().getType() & FocusPoint::InFocus) != 0)
+        {
+            region |= item->rect();
+        }
+    }
+
+    // Fall back to all focus points if no point is flagged as in-focus.
+    if (region.isNull())
+    {
+        for (FocusPointItem* const item : std::as_const(d->items))
+        {
+            region |= item->rect();
+        }
+    }
+
+    return region;
+}
+
 void FocusPointGroup::setVisible(bool visible)
 {
     d->visibilityController->setShallBeShown(visible);
