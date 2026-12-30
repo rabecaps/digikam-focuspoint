@@ -1,8 +1,8 @@
 diff --git a/core/app/views/preview/itempreviewview.cpp b/core/app/views/preview/itempreviewview.cpp
-index d930f66a..87070cfb 100644
+index d930f66a..16388024 100644
 --- a/core/app/views/preview/itempreviewview.cpp
 +++ b/core/app/views/preview/itempreviewview.cpp
-@@ -578,6 +578,27 @@ void ItemPreviewView::slotItemLoaded()
+@@ -578,6 +578,32 @@ void ItemPreviewView::slotItemLoaded()
      }
  
      d->addFocusPointAction->setEnabled(add);
@@ -11,6 +11,11 @@ index d930f66a..87070cfb 100644
 +    {
 +        d->focusPointGroup->setInfo(d->item->imageInfo());
 +
++        // focusRegion() is expressed in original image coordinates, i.e. it is
++        // independent of the current zoom. Apply the configured zoom first and
++        // then map the region into the new zoomed coordinate system, otherwise
++        // the scroll target is stale whenever the configured zoom differs from
++        // the zoom that was active when the image was loaded.
 +        QRectF focusRegion = d->focusPointGroup->focusRegion();
 +
 +        if (!focusRegion.isNull())
@@ -18,7 +23,7 @@ index d930f66a..87070cfb 100644
 +            int zoom = ApplicationSettings::instance()->getPreviewCenterOnFocusPointZoom();
 +            layout()->setZoomFactor(qMax(zoom, 1) / 100.0);
 +
-+            QPointF sceneCenter = d->item->mapToScene(focusRegion.center());
++            QPointF sceneCenter = d->item->zoomSettings()->mapImageToZoom(focusRegion.center());
 +            QPoint  viewportPos = viewport()->rect().center();
 +            viewportPos        += QPoint(qRound(ApplicationSettings::instance()->getPreviewCenterOnFocusPointOffsetX() * viewport()->width()  / 100.0),
 +                                         qRound(ApplicationSettings::instance()->getPreviewCenterOnFocusPointOffsetY() * viewport()->height() / 100.0));
@@ -168,11 +173,90 @@ index 2c44fbfa..dca6e567 100644
  void ApplicationSettings::setShowPanIconWidget(bool val)
  {
      d->previewPanIconWidget = val;
+diff --git a/core/tests/widgets/regionframeitem_utest.cpp b/core/tests/widgets/regionframeitem_utest.cpp
+index d0c55ff7..d959b5e3 100644
+--- a/core/tests/widgets/regionframeitem_utest.cpp
++++ b/core/tests/widgets/regionframeitem_utest.cpp
+@@ -12,6 +12,7 @@
+ // Qt includes
+ 
+ #include <QGraphicsWidget>
++#include <QLineF>
+ #include <QTest>
+ 
+ // Local includes
+@@ -30,6 +31,7 @@ class RegionFrameItemTest : public QObject
+ private Q_SLOTS:
+ 
+     void missingImageOverlay();
++    void originalRectIsZoomIndependent();
+ };
+ 
+ void RegionFrameItemTest::missingImageOverlay()
+@@ -59,6 +61,47 @@ void RegionFrameItemTest::missingImageOverlay()
+     QCOMPARE(hud->pos(), initialPosition);
+ }
+ 
++void RegionFrameItemTest::originalRectIsZoomIndependent()
++{
++    GraphicsDImgView view;
++    auto* const preview = new GraphicsDImgItem;
++    view.setItem(preview);
++
++    preview->setImage(DImg(4000, 3000, false));
++
++    auto* const frame = new RegionFrameItem(preview);
++    frame->setOriginalRect(QRectF(1600, 1200, 800, 600));
++
++    // Emulate a fit-to-window zoom, then the configured zoom used by the
++    // "center preview on focus point" feature.
++    preview->zoomSettings()->setZoomFactor(0.25);
++    preview->sizeHasChanged();
++
++    const QRect  originalAt25 = frame->originalRect();
++    const QRectF zoomedAt25   = frame->rect();
++
++    preview->zoomSettings()->setZoomFactor(1.0);
++    preview->sizeHasChanged();
++
++    const QRect  originalAt100 = frame->originalRect();
++    const QRectF zoomedAt100   = frame->rect();
++
++    // originalRect() must stay in original image coordinates, whatever the
++    // current zoom is. FocusPointGroup::focusRegion() relies on this.
++    QCOMPARE(originalAt25, originalAt100);
++    QCOMPARE(originalAt100, QRect(1600, 1200, 800, 600));
++
++    // rect() is expressed in the parent's current zoomed coordinates and
++    // therefore does change with the zoom level.
++    QCOMPARE(zoomedAt25.size(), QSizeF(200, 150));
++    QCOMPARE(zoomedAt100.size(), QSizeF(800, 600));
++
++    // Mapping the image-space centre after the zoom was applied yields the
++    // point the item actually occupies now.
++    QVERIFY(QLineF(preview->zoomSettings()->mapImageToZoom(QPointF(2000, 1500)),
++                   zoomedAt100.center()).length() < 0.5);
++}
++
+ QTEST_MAIN(RegionFrameItemTest)
+ 
+ #include "regionframeitem_utest.moc"
 diff --git a/core/utilities/focuspointmanagement/focuspointgroup.cpp b/core/utilities/focuspointmanagement/focuspointgroup.cpp
-index 15e5640c..d730a991 100644
+index 15e5640c..81b45410 100644
 --- a/core/utilities/focuspointmanagement/focuspointgroup.cpp
 +++ b/core/utilities/focuspointmanagement/focuspointgroup.cpp
-@@ -95,6 +95,35 @@ QList<RegionFrameItem*> FocusPointGroup::items() const
+@@ -15,6 +15,10 @@
+ 
+ #include "focuspointgroup_p.h"
+ 
++// Qt includes
++
++#include <QElapsedTimer>
++
+ // Local includes
+ 
+ #include "focuspoints_extractor.h"
+@@ -95,6 +99,35 @@ QList<RegionFrameItem*> FocusPointGroup::items() const
      return items;
  }
  
@@ -189,7 +273,7 @@ index 15e5640c..d730a991 100644
 +    {
 +        if ((item->point().getType() & FocusPoint::InFocus) != 0)
 +        {
-+            region |= item->rect();
++            region |= item->originalRect();
 +        }
 +    }
 +
@@ -198,7 +282,7 @@ index 15e5640c..d730a991 100644
 +    {
 +        for (FocusPointItem* const item : std::as_const(d->items))
 +        {
-+            region |= item->rect();
++            region |= item->originalRect();
 +        }
 +    }
 +
@@ -208,6 +292,21 @@ index 15e5640c..d730a991 100644
  void FocusPointGroup::setVisible(bool visible)
  {
      d->visibilityController->setShallBeShown(visible);
+@@ -171,8 +204,14 @@ void FocusPointGroup::load()
+         return;
+     }
+ 
++    QElapsedTimer timer;
++    timer.start();
++
+     QList<FocusPoint> points = FocusPointsExtractor(this, d->info.filePath()).get_af_points();
+ 
++    qCDebug(DIGIKAM_GENERAL_LOG) << "FocusPointGroup: AF point extraction took"
++                                 << timer.elapsed() << "ms for" << d->info.name();
++
+     if (points.isEmpty())
+     {
+         qCDebug(DIGIKAM_GENERAL_LOG) << "FocusPointsGroup: no Point to load";
 diff --git a/core/utilities/focuspointmanagement/focuspointgroup.h b/core/utilities/focuspointmanagement/focuspointgroup.h
 index 83878243..c0b46a67 100644
 --- a/core/utilities/focuspointmanagement/focuspointgroup.h
